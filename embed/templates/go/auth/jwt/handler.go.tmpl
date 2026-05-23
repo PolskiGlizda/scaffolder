@@ -1,0 +1,50 @@
+package auth
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+type registerRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type loginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+func Register(w http.ResponseWriter, r *http.Request) {
+	var req registerRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"bad_request","message":"invalid JSON","code":400}`, http.StatusBadRequest)
+		return
+	}
+	// TODO: validate input, hash password, persist user
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{"message": "registered"})
+}
+
+func Login(w http.ResponseWriter, r *http.Request) {
+	var req loginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"bad_request","message":"invalid JSON","code":400}`, http.StatusBadRequest)
+		return
+	}
+	// TODO: look up user, verify password
+	token, err := NewToken(1, req.Email)
+	if err != nil {
+		http.Error(w, `{"error":"internal","message":"could not issue token","code":500}`, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"token": token})
+}
+
+func Logout(w http.ResponseWriter, r *http.Request) {
+	// For JWT, logout is handled client-side by discarding the token.
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "logged out"})
+}

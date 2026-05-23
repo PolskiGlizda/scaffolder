@@ -1,0 +1,18 @@
+package errors
+
+import (
+	"log/slog"
+	"net/http"
+)
+
+func Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.Error("panic recovered", "panic", rec, "path", r.URL.Path)
+				WriteError(w, http.StatusInternalServerError, "internal_error", "an unexpected error occurred")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}

@@ -1,0 +1,51 @@
+package config
+
+import (
+	"fmt"
+	"os"
+)
+
+type Config struct {
+	Port string
+	Env  string
+{{if HasPiece "database"}}	DatabaseURL string
+{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}	JWTSecret string
+	JWTExpiry string
+{{else}}	SessionSecret string
+	SessionMaxAge string
+{{end}}{{end}}{{if HasPiece "logging"}}	LogLevel string
+	LogFile  string
+{{end}}{{if HasPiece "security"}}	CORSOrigins string
+{{end}}}
+
+func Load() (*Config, error) {
+	cfg := &Config{
+		Port: getEnv("PORT", "8080"),
+		Env:  getEnv("ENV", "development"),
+{{if HasPiece "database"}}		DatabaseURL: os.Getenv("DATABASE_URL"),
+{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}		JWTSecret: os.Getenv("JWT_SECRET"),
+		JWTExpiry: getEnv("JWT_EXPIRY", "24h"),
+{{else}}		SessionSecret: os.Getenv("SESSION_SECRET"),
+		SessionMaxAge: getEnv("SESSION_MAX_AGE", "86400"),
+{{end}}{{end}}{{if HasPiece "logging"}}		LogLevel: getEnv("LOG_LEVEL", "info"),
+		LogFile:  os.Getenv("LOG_FILE"),
+{{end}}{{if HasPiece "security"}}		CORSOrigins: getEnv("CORS_ORIGINS", "http://localhost:3000"),
+{{end}}	}
+
+	// fail fast on missing required vars
+{{if HasPiece "database"}}	if cfg.DatabaseURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
+	}
+{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}	if cfg.JWTSecret == "" {
+		return nil, fmt.Errorf("JWT_SECRET is required")
+	}
+{{end}}{{end}}
+	return cfg, nil
+}
+
+func getEnv(key, fallback string) string {
+	if v, ok := os.LookupEnv(key); ok {
+		return v
+	}
+	return fallback
+}

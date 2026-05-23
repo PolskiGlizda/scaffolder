@@ -1,0 +1,52 @@
+image: golang:1.22-alpine
+
+variables:
+  CGO_ENABLED: "0"
+  GOPATH: "$CI_PROJECT_DIR/.go"
+  GOCACHE: "$CI_PROJECT_DIR/.go-cache"
+{{if eq .DBDriver "postgres"}}  TEST_DATABASE_URL: "postgres://ci:ci@postgres/{{.ProjectName}}_test?sslmode=disable"
+{{end}}
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .go/
+    - .go-cache/
+
+stages:
+  - lint
+  - test
+  - build
+{{if eq .DBDriver "postgres"}}
+services:
+  - name: postgres:16-alpine
+    alias: postgres
+    variables:
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+      POSTGRES_DB: {{.ProjectName}}_test
+{{end}}
+lint:
+  stage: lint
+  before_script:
+    - apk add --no-cache curl
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin
+  script:
+    - golangci-lint run
+
+test:
+  stage: test
+  script:
+    - go test -race -coverprofile=coverage.out ./...
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.out
+
+build:
+  stage: build
+  script:
+    - go build -ldflags="-s -w" -o bin/{{.ProjectName}} ./cmd/server
+  artifacts:
+    paths:
+      - bin/{{.ProjectName}}

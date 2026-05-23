@@ -1,0 +1,19 @@
+module {{.ModulePath}}
+
+go 1.22
+{{if HasPiece "database"}}{{if eq .DBDriver "postgres"}}
+require github.com/lib/pq v1.10.9
+require github.com/golang-migrate/migrate/v4 v4.18.1
+{{end}}{{if eq .DBDriver "mariadb"}}
+require github.com/go-sql-driver/mysql v1.8.1
+require github.com/golang-migrate/migrate/v4 v4.18.1
+{{end}}{{if eq .DBDriver "sqlite"}}
+require github.com/mattn/go-sqlite3 v1.14.24
+require github.com/golang-migrate/migrate/v4 v4.18.1
+{{end}}{{end}}{{if HasPiece "routing"}}{{if eq .RouterLib "chi"}}
+require github.com/go-chi/chi/v5 v5.2.1
+{{end}}{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}
+require github.com/golang-jwt/jwt/v5 v5.2.2
+{{end}}
+require golang.org/x/crypto v0.37.0
+{{end}}

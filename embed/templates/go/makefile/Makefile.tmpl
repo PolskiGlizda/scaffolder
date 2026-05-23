@@ -1,0 +1,36 @@
+BINARY := {{.ProjectName}}
+BUILD_DIR := bin
+CMD := ./cmd/server
+
+.PHONY: all dev build test lint clean{{if HasPiece "database"}} migrate{{end}}{{if HasPiece "docker"}} docker-up docker-down{{end}}
+
+all: build
+
+dev:
+	@which air > /dev/null 2>&1 || go install github.com/air-verse/air@latest
+	air
+
+build:
+	@mkdir -p $(BUILD_DIR)
+	go build -ldflags="-s -w" -o $(BUILD_DIR)/$(BINARY) $(CMD)
+
+test:
+	go test -race -count=1 ./...
+
+lint:
+	@which golangci-lint > /dev/null 2>&1 || go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+	golangci-lint run
+{{if HasPiece "database"}}
+migrate:
+	@which migrate > /dev/null 2>&1 || go install -tags '{{.DBDriver}}' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+	migrate -path ./migrations -database "$$DATABASE_URL" up
+{{end}}{{if HasPiece "docker"}}
+docker-up:
+	docker compose up -d
+
+docker-down:
+	docker compose down
+{{end}}
+clean:
+	rm -rf $(BUILD_DIR)
+	go clean -testcache

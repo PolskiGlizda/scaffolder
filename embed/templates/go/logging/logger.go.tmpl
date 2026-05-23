@@ -1,0 +1,34 @@
+package logger
+
+import (
+	"log/slog"
+	"os"
+)
+
+var Default *slog.Logger
+
+func init() {
+	level := slog.LevelInfo
+	switch os.Getenv("LOG_LEVEL") {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	}
+
+	opts := &slog.HandlerOptions{Level: level}
+
+	var handler slog.Handler = slog.NewJSONHandler(os.Stdout, opts)
+
+	if logFile := os.Getenv("LOG_FILE"); logFile != "" {
+		f, err := os.OpenFile(logFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err == nil {
+			handler = slog.NewJSONHandler(f, opts)
+		}
+	}
+
+	Default = slog.New(handler)
+	slog.SetDefault(Default)
+}

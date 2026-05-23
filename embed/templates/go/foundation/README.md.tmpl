@@ -1,0 +1,55 @@
+# {{.ProjectName}}
+
+A production-ready Go web service.
+
+## Requirements
+
+- Go 1.22+
+{{if HasPiece "database"}}- {{.DBDriver}} database{{end}}
+{{if HasPiece "docker"}}- Docker & Docker Compose{{end}}
+
+## Getting started
+
+```bash
+# Copy environment variables and fill in values
+cp .env.example .env
+
+{{if HasPiece "docker"}}# Start the database
+make docker-up
+
+{{end}}{{if HasPiece "database"}}# Run migrations
+make migrate
+
+{{end}}# Run in development mode
+make dev
+```
+
+## Available commands
+
+| Command | Description |
+|---|---|
+| `make dev` | Run with hot reload |
+| `make build` | Production build |
+| `make test` | Run test suite |
+{{if HasPiece "database"}}| `make migrate` | Run pending migrations |
+{{end}}| `make lint` | Run linter |
+{{if HasPiece "docker"}}| `make docker-up` | Start Docker services |
+| `make docker-down` | Stop Docker services |
+{{end}}
+
+## Project structure
+
+```
+{{.ProjectName}}/
+├── cmd/server/        # Application entrypoint
+├── internal/
+{{if HasPiece "routing"}}│   ├── router/        # HTTP routing and handlers
+{{end}}{{if HasPiece "database"}}│   ├── db/            # Database connection and queries
+{{end}}{{if HasPiece "auth"}}│   ├── auth/          # Authentication logic
+{{end}}{{if HasPiece "logging"}}│   ├── logger/        # Structured logging
+{{end}}{{if HasPiece "errorhandling"}}│   ├── errors/        # Centralized error handling
+{{end}}{{if HasPiece "cfgmgmt"}}│   ├── config/        # Configuration management
+{{end}}{{if HasPiece "security"}}│   └── middleware/    # Security middleware (CORS, rate limit, headers)
+{{end}}{{if HasPiece "database"}}├── migrations/        # SQL migration files
+{{end}}└── tests/             # Integration tests
+```

@@ -1,0 +1,49 @@
+package router
+
+import (
+	"net/http"
+{{if eq .RouterLib "chi"}}
+	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
+{{end}}{{if HasPiece "logging"}}	"{{.ModulePath}}/internal/logger"
+{{end}}{{if HasPiece "errorhandling"}}	appErrors "{{.ModulePath}}/internal/errors"
+{{end}}{{if HasPiece "security"}}	"{{.ModulePath}}/internal/middleware"
+{{end}})
+
+{{if eq .RouterLib "chi"}}func New() http.Handler {
+	r := chi.NewRouter()
+
+	r.Use(chimw.RequestID)
+	r.Use(chimw.RealIP)
+	r.Use(chimw.Recoverer)
+{{if HasPiece "logging"}}	r.Use(logger.Middleware)
+{{end}}{{if HasPiece "errorhandling"}}	r.Use(appErrors.Middleware)
+{{end}}{{if HasPiece "security"}}	r.Use(middleware.CORS)
+	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.RateLimit)
+{{end}}
+	// API v1 routes
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Get("/health", Health)
+{{if HasPiece "auth"}}		r.Route("/auth", func(r chi.Router) {
+			// TODO: mount auth handlers
+		})
+{{end}}	})
+
+	return r
+}
+{{else}}func New() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/v1/health", Health)
+
+	var h http.Handler = mux
+{{if HasPiece "logging"}}	h = logger.Middleware(h)
+{{end}}{{if HasPiece "errorhandling"}}	h = appErrors.Middleware(h)
+{{end}}{{if HasPiece "security"}}	h = middleware.CORS(h)
+	h = middleware.SecurityHeaders(h)
+	h = middleware.RateLimit(h)
+{{end}}
+	return h
+}
+{{end}}

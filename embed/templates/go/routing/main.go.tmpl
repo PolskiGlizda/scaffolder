@@ -1,0 +1,36 @@
+package main
+
+import (
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+
+	"{{.ModulePath}}/internal/router"
+{{if HasPiece "cfgmgmt"}}	"{{.ModulePath}}/internal/config"
+{{end}})
+
+func main() {
+{{if HasPiece "cfgmgmt"}}	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("failed to load config", "error", err)
+		os.Exit(1)
+	}
+	addr := fmt.Sprintf(":%s", cfg.Port)
+{{else}}	addr := fmt.Sprintf(":%s", getEnv("PORT", "8080"))
+{{end}}
+	r := router.New()
+
+	slog.Info("starting server", "addr", addr)
+	if err := http.ListenAndServe(addr, r); err != nil {
+		slog.Error("server error", "error", err)
+		os.Exit(1)
+	}
+}
+
+func getEnv(key, fallback string) string {
+	if v, ok := os.LookupEnv(key); ok {
+		return v
+	}
+	return fallback
+}
