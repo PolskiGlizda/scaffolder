@@ -1,0 +1,79 @@
+package router
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+)
+
+var emailRe = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
+
+// DecodeJSON decodes the request body into v and returns an HTTP 400 error on failure.
+func DecodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeValidationError(w, fmt.Sprintf("invalid request body: %v", err))
+		return false
+	}
+	return true
+}
+
+// ValidationError holds a map of field → error message.
+type ValidationError struct {
+	Fields map[string]string
+}
+
+func (e *ValidationError) Add(field, msg string) {
+	if e.Fields == nil {
+		e.Fields = map[string]string{}
+	}
+	e.Fields[field] = msg
+}
+
+func (e *ValidationError) OK() bool { return len(e.Fields) == 0 }
+
+func (e *ValidationError) Write(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusUnprocessableEntity)
+	json.NewEncoder(w).Encode(map[string]any{
+		"error":   "validation_failed",
+		"message": "request validation failed",
+		"code":    422,
+		"fields":  e.Fields,
+	})
+}
+
+// Helpers
+
+func RequireNonEmpty(v *ValidationError, field, value string) {
+	if strings.TrimSpace(value) == "" {
+		v.Add(field, "is required")
+	}
+}
+
+func RequireEmail(v *ValidationError, field, value string) {
+	RequireNonEmpty(v, field, value)
+	if v.Fields[field] == "" && !emailRe.MatchString(value) {
+		v.Add(field, "must be a valid email address")
+	}
+}
+
+func RequireMinLen(v *ValidationError, field, value string, min int) {
+	if len(value) < min {
+		v.Add(field, fmt.Sprintf("must be at least %d characters", min))
+	}
+}
+
+func writeValidationError(w http.ResponseWriter, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusBadRequest)
+	json.NewEncoder(w).Encode(map[string]any{
+		"error":   "bad_request",
+		"message": msg,
+		"code":    400,
+	})
+}

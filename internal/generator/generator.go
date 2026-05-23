@@ -37,9 +37,14 @@ func Generate(cfg config.Config, templateFS fs.FS) error {
 	}
 	pieceSet["foundation"] = true
 
+	modulePath := cfg.ModulePath
+	if modulePath == "" {
+		modulePath = fmt.Sprintf("github.com/%s", cfg.ProjectName)
+	}
+
 	data := tmpl.TemplateData{
 		ProjectName:  cfg.ProjectName,
-		ModulePath:   fmt.Sprintf("github.com/%s/%s", "PolskiGlizda", cfg.ProjectName),
+		ModulePath:   modulePath,
 		Language:     cfg.Language,
 		DBDriver:     cfg.PieceOpts.PieceOpt("database", "driver"),
 		AuthStrategy: cfg.PieceOpts.PieceOpt("auth", "strategy"),

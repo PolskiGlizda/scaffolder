@@ -14,12 +14,14 @@ import (
 // FlagsToConfig builds a Config from explicitly-set cobra flag values.
 // Only fields passed in the map are populated (callers use cobra's Changed() to filter).
 func FlagsToConfig(set map[string]string, dryRun bool) Config {
-	cfg := Config{DryRun: dryRun}
-	cfg.ProjectName = set["name"]
-	cfg.Language = set["language"]
-	cfg.OutDir = set["out"]
-	cfg.TemplateSource = set["template"]
-	return cfg
+	return Config{
+		DryRun:         dryRun,
+		ProjectName:    set["name"],
+		Language:       set["language"],
+		ModulePath:     set["module"],
+		OutDir:         set["out"],
+		TemplateSource: set["template"],
+	}
 }
 
 // LoadConfigFile parses a JSON, YAML, or XML config file into a Config.
@@ -58,10 +60,56 @@ func parseJSON(data []byte) (Config, error) {
 	return cfg, nil
 }
 
+// yamlConfig supports both the nested options: format and the flat format where
+// piece options (database:, auth:, etc.) appear as top-level YAML keys.
+type yamlConfig struct {
+	Name     string       `yaml:"name"`
+	Language string       `yaml:"language"`
+	Module   string       `yaml:"module"`
+	Pieces   []string     `yaml:"pieces"`
+	Options  PieceOptions `yaml:"options"`
+	Out      string       `yaml:"out"`
+	DryRun   bool         `yaml:"dry_run"`
+	Template string       `yaml:"template"`
+	// flat format — piece-specific options at top level (matches requirements example)
+	Database struct{ Driver   string `yaml:"driver"`   } `yaml:"database"`
+	Auth     struct{ Strategy string `yaml:"strategy"` } `yaml:"auth"`
+	CI       struct{ Provider string `yaml:"provider"` } `yaml:"ci"`
+	Routing  struct{ Lib      string `yaml:"lib"`      } `yaml:"routing"`
+}
+
 func parseYAML(data []byte) (Config, error) {
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	var y yamlConfig
+	if err := yaml.Unmarshal(data, &y); err != nil {
 		return Config{}, fmt.Errorf("parsing YAML config: %w", err)
+	}
+
+	cfg := Config{
+		ProjectName:    y.Name,
+		Language:       y.Language,
+		ModulePath:     y.Module,
+		Pieces:         y.Pieces,
+		PieceOpts:      y.Options,
+		OutDir:         y.Out,
+		DryRun:         y.DryRun,
+		TemplateSource: y.Template,
+	}
+
+	// merge flat top-level piece keys into PieceOpts (nested options: takes precedence)
+	if cfg.PieceOpts == nil {
+		cfg.PieceOpts = PieceOptions{}
+	}
+	if y.Database.Driver != "" && cfg.PieceOpts.PieceOpt("database", "driver") == "" {
+		cfg.PieceOpts["database"] = map[string]string{"driver": y.Database.Driver}
+	}
+	if y.Auth.Strategy != "" && cfg.PieceOpts.PieceOpt("auth", "strategy") == "" {
+		cfg.PieceOpts["auth"] = map[string]string{"strategy": y.Auth.Strategy}
+	}
+	if y.CI.Provider != "" && cfg.PieceOpts.PieceOpt("cicd", "provider") == "" {
+		cfg.PieceOpts["cicd"] = map[string]string{"provider": y.CI.Provider}
+	}
+	if y.Routing.Lib != "" && cfg.PieceOpts.PieceOpt("routing", "lib") == "" {
+		cfg.PieceOpts["routing"] = map[string]string{"lib": y.Routing.Lib}
 	}
 	return cfg, nil
 }
@@ -69,17 +117,18 @@ func parseYAML(data []byte) (Config, error) {
 // xmlConfig is a concrete type for XML unmarshaling since encoding/xml
 // cannot unmarshal into map[string]map[string]string.
 type xmlConfig struct {
-	XMLName  xml.Name   `xml:"config"`
-	Name     string     `xml:"name"`
-	Language string     `xml:"language"`
-	Pieces   xmlPieces  `xml:"pieces"`
-	Out      string     `xml:"out"`
-	DryRun   bool       `xml:"dry_run"`
-	Template string     `xml:"template"`
-	Database xmlKV      `xml:"database"`
-	Auth     xmlKV      `xml:"auth"`
-	CI       xmlKV      `xml:"ci"`
-	Routing  xmlKV      `xml:"routing"`
+	XMLName  xml.Name  `xml:"config"`
+	Name     string    `xml:"name"`
+	Language string    `xml:"language"`
+	Module   string    `xml:"module"`
+	Pieces   xmlPieces `xml:"pieces"`
+	Out      string    `xml:"out"`
+	DryRun   bool      `xml:"dry_run"`
+	Template string    `xml:"template"`
+	Database xmlKV     `xml:"database"`
+	Auth     xmlKV     `xml:"auth"`
+	CI       xmlKV     `xml:"ci"`
+	Routing  xmlKV     `xml:"routing"`
 }
 
 type xmlPieces struct {
@@ -102,6 +151,7 @@ func parseXML(data []byte) (Config, error) {
 	cfg := Config{
 		ProjectName:    x.Name,
 		Language:       x.Language,
+		ModulePath:     x.Module,
 		Pieces:         x.Pieces.Items,
 		OutDir:         x.Out,
 		DryRun:         x.DryRun,

@@ -7,7 +7,7 @@ import (
 
 type contextKey string
 
-const sessionKey contextKey = "session_id"
+const userIDKey contextKey = "user_id"
 
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -16,13 +16,17 @@ func Middleware(next http.Handler) http.Handler {
 			http.Error(w, `{"error":"unauthorized","message":"no session","code":401}`, http.StatusUnauthorized)
 			return
 		}
-		// TODO: validate session ID against store
-		ctx := context.WithValue(r.Context(), sessionKey, cookie.Value)
+		userID, ok := DefaultStore.Get(cookie.Value)
+		if !ok {
+			http.Error(w, `{"error":"unauthorized","message":"session expired or invalid","code":401}`, http.StatusUnauthorized)
+			return
+		}
+		ctx := context.WithValue(r.Context(), userIDKey, userID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
-func SessionFromContext(ctx context.Context) string {
-	id, _ := ctx.Value(sessionKey).(string)
-	return id
+func UserIDFromContext(ctx context.Context) (int64, bool) {
+	id, ok := ctx.Value(userIDKey).(int64)
+	return id, ok
 }

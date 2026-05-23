@@ -18,7 +18,7 @@ func Middleware(next http.Handler) http.Handler {
 			return
 		}
 
-		claims, err := ParseToken(strings.TrimPrefix(authHeader, "Bearer "))
+		claims, err := ParseAccessToken(strings.TrimPrefix(authHeader, "Bearer "))
 		if err != nil {
 			http.Error(w, `{"error":"unauthorized","message":"invalid token","code":401}`, http.StatusUnauthorized)
 			return

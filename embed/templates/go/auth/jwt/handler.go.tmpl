@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 )
 
 type registerRequest struct {
@@ -18,10 +19,19 @@ type loginRequest struct {
 func Register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, `{"error":"bad_request","message":"invalid JSON","code":400}`, http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON")
 		return
 	}
-	// TODO: validate input, hash password, persist user
+	if req.Email == "" || req.Password == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "email and password are required")
+		return
+	}
+	// TODO: validate email format, check for existing user, persist
+	_, err := HashPassword(req.Password)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not hash password")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{"message": "registered"})
@@ -30,21 +40,64 @@ func Register(w http.ResponseWriter, r *http.Request) {
 func Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, `{"error":"bad_request","message":"invalid JSON","code":400}`, http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON")
 		return
 	}
-	// TODO: look up user, verify password
-	token, err := NewToken(1, req.Email)
+	if req.Email == "" || req.Password == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "email and password are required")
+		return
+	}
+	// TODO: look up user, verify password with CheckPassword(req.Password, storedHash)
+	access, err := NewAccessToken(1, req.Email)
 	if err != nil {
-		http.Error(w, `{"error":"internal","message":"could not issue token","code":500}`, http.StatusInternalServerError)
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not issue token")
+		return
+	}
+	refresh, err := NewRefreshToken(1, req.Email)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not issue token")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"token": token})
+	json.NewEncoder(w).Encode(map[string]string{
+		"access_token":  access,
+		"refresh_token": refresh,
+	})
+}
+
+func Refresh(w http.ResponseWriter, r *http.Request) {
+	authHeader := r.Header.Get("Authorization")
+	if !strings.HasPrefix(authHeader, "Bearer ") {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "missing refresh token")
+		return
+	}
+	claims, err := ParseRefreshToken(strings.TrimPrefix(authHeader, "Bearer "))
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "invalid or expired refresh token")
+		return
+	}
+	access, err := NewAccessToken(claims.UserID, claims.Email)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not issue token")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"access_token": access})
 }
 
 func Logout(w http.ResponseWriter, r *http.Request) {
-	// For JWT, logout is handled client-side by discarding the token.
+	// JWT logout is client-side: discard both tokens.
+	// For server-side invalidation, add tokens to a denylist in your store.
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "logged out"})
+}
+
+func writeError(w http.ResponseWriter, code int, errKey, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]any{
+		"error":   errKey,
+		"message": message,
+		"code":    code,
+	})
 }

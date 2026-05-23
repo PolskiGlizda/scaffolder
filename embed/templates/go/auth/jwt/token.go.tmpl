@@ -9,18 +9,28 @@ import (
 )
 
 type Claims struct {
-	UserID int64  `json:"user_id"`
-	Email  string `json:"email"`
+	UserID    int64  `json:"user_id"`
+	Email     string `json:"email"`
+	TokenType string `json:"token_type"` // "access" or "refresh"
 	jwt.RegisteredClaims
 }
 
-func NewToken(userID int64, email string) (string, error) {
+func NewAccessToken(userID int64, email string) (string, error) {
+	return signToken(userID, email, "access", 15*time.Minute)
+}
+
+func NewRefreshToken(userID int64, email string) (string, error) {
+	return signToken(userID, email, "refresh", 7*24*time.Hour)
+}
+
+func signToken(userID int64, email, tokenType string, ttl time.Duration) (string, error) {
 	secret := []byte(os.Getenv("JWT_SECRET"))
 	claims := Claims{
-		UserID: userID,
-		Email:  email,
+		UserID:    userID,
+		Email:     email,
+		TokenType: tokenType,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(ttl)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}
@@ -28,7 +38,15 @@ func NewToken(userID int64, email string) (string, error) {
 	return t.SignedString(secret)
 }
 
-func ParseToken(tokenStr string) (*Claims, error) {
+func ParseAccessToken(tokenStr string) (*Claims, error) {
+	return parseToken(tokenStr, "access")
+}
+
+func ParseRefreshToken(tokenStr string) (*Claims, error) {
+	return parseToken(tokenStr, "refresh")
+}
+
+func parseToken(tokenStr, expectedType string) (*Claims, error) {
 	secret := []byte(os.Getenv("JWT_SECRET"))
 	t, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -42,6 +60,9 @@ func ParseToken(tokenStr string) (*Claims, error) {
 	claims, ok := t.Claims.(*Claims)
 	if !ok || !t.Valid {
 		return nil, fmt.Errorf("invalid token")
+	}
+	if claims.TokenType != expectedType {
+		return nil, fmt.Errorf("wrong token type: expected %s", expectedType)
 	}
 	return claims, nil
 }

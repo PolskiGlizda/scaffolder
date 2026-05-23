@@ -15,13 +15,20 @@ func (f *Foundation) Name() string { return "foundation" }
 func (f *Foundation) Files(ctx piece.Context) []piece.FileSpec {
 	lang := ctx.Config.Language
 	base := fmt.Sprintf("templates/%s/foundation", lang)
-	return []piece.FileSpec{
+	specs := []piece.FileSpec{
 		{TemplatePath: base + "/gitignore.tmpl", OutputPath: ".gitignore"},
 		{TemplatePath: base + "/README.md.tmpl", OutputPath: "README.md"},
 		{TemplatePath: base + "/editorconfig.tmpl", OutputPath: ".editorconfig"},
 		{TemplatePath: base + "/env.example.tmpl", OutputPath: ".env.example"},
 		{TemplatePath: base + "/manifest.tmpl", OutputPath: manifestName(lang)},
 	}
+	if lang == "go" {
+		specs = append(specs, piece.FileSpec{
+			TemplatePath: base + "/air.toml.tmpl",
+			OutputPath:   ".air.toml",
+		})
+	}
+	return specs
 }
 
 func (f *Foundation) Generate(ctx piece.Context) error {

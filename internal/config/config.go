@@ -7,13 +7,14 @@ type PieceOptions map[string]map[string]string
 
 // Config is the single source of truth merged from flags, config file, and interactive prompts.
 type Config struct {
-	ProjectName    string       `json:"name"     yaml:"name"     xml:"name"`
-	Language       string       `json:"language" yaml:"language" xml:"language"`
-	Pieces         []string     `json:"pieces"   yaml:"pieces"  xml:"pieces"`
-	PieceOpts      PieceOptions `json:"options"  yaml:"options"  xml:"-"`
-	OutDir         string       `json:"out"      yaml:"out"      xml:"out"`
-	DryRun         bool         `json:"dry_run"  yaml:"dry_run"  xml:"dry_run"`
-	TemplateSource string       `json:"template" yaml:"template" xml:"template"`
+	ProjectName    string       `json:"name"       yaml:"name"       xml:"name"`
+	Language       string       `json:"language"   yaml:"language"   xml:"language"`
+	ModulePath     string       `json:"module"     yaml:"module"     xml:"module"`
+	Pieces         []string     `json:"pieces"     yaml:"pieces"     xml:"pieces"`
+	PieceOpts      PieceOptions `json:"options"    yaml:"options"    xml:"-"`
+	OutDir         string       `json:"out"        yaml:"out"        xml:"out"`
+	DryRun         bool         `json:"dry_run"    yaml:"dry_run"    xml:"dry_run"`
+	TemplateSource string       `json:"template"   yaml:"template"   xml:"template"`
 }
 
 // MergeConfigs merges flag values (higher priority) over file values.
@@ -33,6 +34,9 @@ func MergeConfigs(flags, file Config) Config {
 	}
 	if flags.DryRun {
 		merged.DryRun = true
+	}
+	if flags.ModulePath != "" {
+		merged.ModulePath = flags.ModulePath
 	}
 	if flags.TemplateSource != "" {
 		merged.TemplateSource = flags.TemplateSource

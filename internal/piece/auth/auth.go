@@ -18,12 +18,19 @@ func (a *Auth) Files(ctx piece.Context) []piece.FileSpec {
 		strategy = "jwt"
 	}
 	base := fmt.Sprintf("templates/%s/auth/%s", ctx.Config.Language, strategy)
-	return []piece.FileSpec{
+	specs := []piece.FileSpec{
 		{TemplatePath: base + "/middleware.go.tmpl", OutputPath: "internal/auth/middleware.go"},
 		{TemplatePath: base + "/handler.go.tmpl", OutputPath: "internal/auth/handler.go"},
 		{TemplatePath: base + "/token.go.tmpl", OutputPath: "internal/auth/token.go"},
 		{TemplatePath: base + "/password.go.tmpl", OutputPath: "internal/auth/password.go"},
 	}
+	if strategy == "session" {
+		specs = append(specs, piece.FileSpec{
+			TemplatePath: base + "/store.go.tmpl",
+			OutputPath:   "internal/auth/store.go",
+		})
+	}
+	return specs
 }
 
 func (a *Auth) Generate(ctx piece.Context) error {

@@ -14,49 +14,85 @@ func Register(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, `{"error":"bad_request","message":"invalid JSON","code":400}`, http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON")
 		return
 	}
-	// TODO: validate input, hash password, persist user
+	if req.Email == "" || req.Password == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "email and password are required")
+		return
+	}
+	// TODO: validate email, check for existing user, persist with hashed password
+	_, err := HashPassword(req.Password)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not hash password")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{"message": "registered"})
 }
 
 func Login(w http.ResponseWriter, r *http.Request) {
-	// TODO: verify credentials, create session in store
-	sessionID, err := NewSessionID()
-	if err != nil {
-		http.Error(w, `{"error":"internal","message":"could not create session","code":500}`, http.StatusInternalServerError)
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON")
 		return
 	}
-
-	maxAge := 86400
-	if v := os.Getenv("SESSION_MAX_AGE"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			maxAge = n
-		}
+	// TODO: look up user by email, verify with CheckPassword(req.Password, storedHash)
+	const stubUserID = 1 // replace with real user ID from DB
+	sessionID, err := DefaultStore.Create(stubUserID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal_error", "could not create session")
+		return
 	}
-
+	maxAge := sessionMaxAge()
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
 		Value:    sessionID,
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   os.Getenv("ENV") != "development",
 		SameSite: http.SameSiteLaxMode,
+		Path:     "/",
 	})
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "logged in"})
 }
 
 func Logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session_id")
+	if err == nil {
+		DefaultStore.Delete(cookie.Value)
+	}
 	http.SetCookie(w, &http.Cookie{
 		Name:    "session_id",
 		Value:   "",
 		Expires: time.Unix(0, 0),
 		MaxAge:  -1,
+		Path:    "/",
 	})
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "logged out"})
+}
+
+func sessionMaxAge() int {
+	if v := os.Getenv("SESSION_MAX_AGE"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return 86400
+}
+
+func writeError(w http.ResponseWriter, code int, errKey, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]any{
+		"error":   errKey,
+		"message": message,
+		"code":    code,
+	})
 }

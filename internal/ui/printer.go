@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/PolskiGlizda/scaffolder/internal/config"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -65,6 +66,34 @@ func PrintSummary(outDir string, files []string, dryRun bool) {
 	fmt.Println()
 	fmt.Println(header)
 	fmt.Println(styleBox.Render(tree))
+}
+
+// PrintNextSteps prints actionable commands to run after generation.
+func PrintNextSteps(cfg config.Config) {
+	if cfg.DryRun {
+		return
+	}
+	outDir := cfg.OutDir
+	if outDir == "" {
+		outDir = cfg.ProjectName
+	}
+
+	var steps []string
+	steps = append(steps, fmt.Sprintf("cd %s", outDir))
+	if cfg.Language == "go" {
+		steps = append(steps, "go mod tidy")
+	}
+	steps = append(steps, "cp .env.example .env   # fill in your values")
+	if cfg.Language == "go" {
+		steps = append(steps, "make dev")
+	}
+
+	fmt.Println()
+	fmt.Println(styleDone.Render("Next steps:"))
+	for _, s := range steps {
+		fmt.Printf("  %s\n", styleDim.Render("$")+" "+s)
+	}
+	fmt.Println()
 }
 
 // buildTree formats a flat file list as an indented tree grouped by directory.

@@ -20,7 +20,10 @@ func Connect(t *testing.T) *sql.DB {
 {{if eq .DBDriver "sqlite"}}		dsn = ":memory:"
 {{else}}		t.Skip("TEST_DATABASE_URL not set")
 {{end}}	}
-	db, err := sql.Open("{{.DBDriver}}", dsn)
+{{if eq .DBDriver "postgres"}}	const driverName = "postgres"
+{{end}}{{if eq .DBDriver "mariadb"}}	const driverName = "mysql"
+{{end}}{{if eq .DBDriver "sqlite"}}	const driverName = "sqlite3"
+{{end}}	db, err := sql.Open(driverName, dsn)
 	if err != nil {
 		t.Fatalf("testdb: open: %v", err)
 	}

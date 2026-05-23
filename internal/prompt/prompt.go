@@ -103,6 +103,15 @@ func runPieceOptions(cfg *config.Config) error {
 		routerLib string
 	)
 
+	if cfg.Language == "go" && cfg.ModulePath == "" {
+		cfg.ModulePath = fmt.Sprintf("github.com/%s", cfg.ProjectName)
+		fields = append(fields, huh.NewInput().
+			Title("Go module path").
+			Description("Used in go.mod and import paths").
+			Value(&cfg.ModulePath),
+		)
+	}
+
 	if pieceSet["database"] && cfg.PieceOpts.PieceOpt("database", "driver") == "" {
 		dbDriver = "postgres"
 		fields = append(fields, huh.NewSelect[string]().

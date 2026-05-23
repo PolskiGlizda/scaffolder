@@ -1,0 +1,83 @@
+package auth
+
+import (
+	"sync"
+	"time"
+)
+
+// Store manages session lifecycle. Swap MemStore for a Redis/DB-backed
+// implementation by assigning to DefaultStore at startup.
+type Store interface {
+	Create(userID int64) (sessionID string, err error)
+	Get(sessionID string) (userID int64, ok bool)
+	Delete(sessionID string)
+}
+
+type session struct {
+	userID    int64
+	expiresAt time.Time
+}
+
+// MemStore is a thread-safe in-memory session store.
+// Not suitable for multi-instance deployments — replace with a persistent store.
+type MemStore struct {
+	mu       sync.RWMutex
+	sessions map[string]session
+	ttl      time.Duration
+}
+
+func NewMemStore(ttl time.Duration) *MemStore {
+	s := &MemStore{
+		sessions: make(map[string]session),
+		ttl:      ttl,
+	}
+	go s.reap()
+	return s
+}
+
+func (s *MemStore) Create(userID int64) (string, error) {
+	id, err := NewSessionID()
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	s.sessions[id] = session{userID: userID, expiresAt: time.Now().Add(s.ttl)}
+	s.mu.Unlock()
+	return id, nil
+}
+
+func (s *MemStore) Get(sessionID string) (int64, bool) {
+	s.mu.RLock()
+	sess, ok := s.sessions[sessionID]
+	s.mu.RUnlock()
+	if !ok || time.Now().After(sess.expiresAt) {
+		return 0, false
+	}
+	return sess.userID, true
+}
+
+func (s *MemStore) Delete(sessionID string) {
+	s.mu.Lock()
+	delete(s.sessions, sessionID)
+	s.mu.Unlock()
+}
+
+// reap removes expired sessions every minute.
+func (s *MemStore) reap() {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for range ticker.C {
+		now := time.Now()
+		s.mu.Lock()
+		for id, sess := range s.sessions {
+			if now.After(sess.expiresAt) {
+				delete(s.sessions, id)
+			}
+		}
+		s.mu.Unlock()
+	}
+}
+
+// DefaultStore is used by middleware and handlers.
+// Override at startup with a persistent implementation if needed.
+var DefaultStore Store = NewMemStore(24 * time.Hour)

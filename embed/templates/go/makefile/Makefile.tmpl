@@ -22,7 +22,7 @@ lint:
 	golangci-lint run
 {{if HasPiece "database"}}
 migrate:
-	@which migrate > /dev/null 2>&1 || go install -tags '{{.DBDriver}}' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+	@which migrate > /dev/null 2>&1 || go install -tags '{{if eq .DBDriver "sqlite"}}sqlite3{{else if eq .DBDriver "mariadb"}}mysql{{else}}{{.DBDriver}}{{end}}' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 	migrate -path ./migrations -database "$$DATABASE_URL" up
 {{end}}{{if HasPiece "docker"}}
 docker-up:

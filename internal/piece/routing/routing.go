@@ -18,6 +18,7 @@ func (r *Routing) Files(ctx piece.Context) []piece.FileSpec {
 		{TemplatePath: base + "/main.go.tmpl", OutputPath: "cmd/server/main.go"},
 		{TemplatePath: base + "/router.go.tmpl", OutputPath: "internal/router/router.go"},
 		{TemplatePath: base + "/health.go.tmpl", OutputPath: "internal/router/health.go"},
+		{TemplatePath: base + "/validate.go.tmpl", OutputPath: "internal/router/validate.go"},
 	}
 }
 
