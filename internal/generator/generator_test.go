@@ -134,6 +134,154 @@ func TestGenerate_FoundationAlwaysIncluded(t *testing.T) {
 	}
 }
 
+// ── TypeScript tests ──────────────────────────────────────────────────────────
+
+func TestGenerate_DryRun_TypeScript_Foundation(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "ts-proj",
+		Language:    "typescript",
+		DryRun:      true,
+		Pieces:      []string{},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate TypeScript foundation: %v", err)
+	}
+}
+
+func TestGenerate_DryRun_TypeScript_AllPieces_Postgres_JWT_GitHub(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "ts-full",
+		Language:    "typescript",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "postgres"},
+			"auth":     {"strategy": "jwt"},
+			"cicd":     {"provider": "github"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate TypeScript full (postgres/jwt/github): %v", err)
+	}
+}
+
+func TestGenerate_DryRun_TypeScript_AllPieces_SQLite_Session_GitLab(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "ts-full",
+		Language:    "typescript",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "sqlite"},
+			"auth":     {"strategy": "session"},
+			"cicd":     {"provider": "gitlab"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate TypeScript full (sqlite/session/gitlab): %v", err)
+	}
+}
+
+func TestGenerate_DryRun_TypeScript_AllPieces_MariaDB(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "ts-full",
+		Language:    "typescript",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "mariadb"},
+			"auth":     {"strategy": "jwt"},
+			"cicd":     {"provider": "github"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate TypeScript full (mariadb/jwt/github): %v", err)
+	}
+}
+
+// ── Python tests ──────────────────────────────────────────────────────────────
+
+func TestGenerate_DryRun_Python_Foundation(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "py-proj",
+		Language:    "python",
+		DryRun:      true,
+		Pieces:      []string{},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate Python foundation: %v", err)
+	}
+}
+
+func TestGenerate_DryRun_Python_AllPieces_Postgres_JWT_GitHub(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "py-full",
+		Language:    "python",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "postgres"},
+			"auth":     {"strategy": "jwt"},
+			"cicd":     {"provider": "github"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate Python full (postgres/jwt/github): %v", err)
+	}
+}
+
+func TestGenerate_DryRun_Python_AllPieces_SQLite_Session_GitLab(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "py-full",
+		Language:    "python",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "sqlite"},
+			"auth":     {"strategy": "session"},
+			"cicd":     {"provider": "gitlab"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate Python full (sqlite/session/gitlab): %v", err)
+	}
+}
+
+func TestGenerate_DryRun_Python_AllPieces_MariaDB(t *testing.T) {
+	cfg := config.Config{
+		ProjectName: "py-full",
+		Language:    "python",
+		DryRun:      true,
+		Pieces: []string{
+			"routing", "database", "auth", "logging", "errorhandling",
+			"cfgmgmt", "testing", "docker", "cicd", "linting", "security", "makefile",
+		},
+		PieceOpts: config.PieceOptions{
+			"database": {"driver": "mariadb"},
+			"auth":     {"strategy": "jwt"},
+			"cicd":     {"provider": "github"},
+		},
+	}
+	if err := generator.Generate(cfg, embedfs.FS); err != nil {
+		t.Fatalf("Generate Python full (mariadb/jwt/github): %v", err)
+	}
+}
+
 // filesSorted is a helper to get a consistent sorted view of a slice for assertions.
 func filesSorted(files []string) []string {
 	out := make([]string, len(files))
