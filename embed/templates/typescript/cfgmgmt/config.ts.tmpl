@@ -1,0 +1,14 @@
+function required(key: string): string {
+  const v = process.env[key];
+  if (!v) throw new Error(`Missing required env var: ${key}`);
+  return v;
+}
+
+export const config = {
+  port: parseInt(process.env.PORT ?? "8080"),
+  nodeEnv: process.env.NODE_ENV ?? "development",
+  isDev: (process.env.NODE_ENV ?? "development") === "development",
+{{if HasPiece "database"}}  databaseUrl: required("DATABASE_URL"),
+{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}  jwtSecret: required("JWT_SECRET"),
+  jwtRefreshSecret: required("JWT_REFRESH_SECRET"),
+{{end}}{{end}}} as const;

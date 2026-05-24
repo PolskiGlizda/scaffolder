@@ -1,0 +1,74 @@
+# {{.ProjectName}}
+
+A production-ready TypeScript/Bun HTTP service.
+
+## Requirements
+
+- [Bun](https://bun.sh) >= 1.0
+
+## Setup
+
+```bash
+bun install
+cp .env.example .env
+# Edit .env with your configuration
+bun dev
+```
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `bun dev` | Start development server with hot reload |
+| `bun build` | Build for production |
+| `bun start` | Start production build |
+| `bun test` | Run tests |
+| `bun lint` | Run ESLint |
+{{if HasPiece "database"}}| `bun run drizzle-kit migrate` | Run database migrations |
+| `bun run src/db/seed.ts` | Seed the database |
+{{end}}
+
+## Project Structure
+
+```
+src/
+  index.ts          Entry point
+  router.ts         Route registration
+  health.ts         Health check endpoint
+  validate.ts       Validation helpers
+{{if HasPiece "auth"}}  auth/
+    handler.ts      Auth endpoints (register, login, refresh, logout)
+    middleware.ts   Auth middleware (requireAuth)
+    token.ts        JWT / session token helpers
+{{end}}{{if HasPiece "database"}}  db/
+    db.ts           Database connection & Drizzle instance
+    seed.ts         Database seeder
+{{end}}{{if HasPiece "logging"}}  logger/
+    logger.ts       Structured JSON logger
+    middleware.ts   Request logging middleware
+{{end}}{{if HasPiece "errorhandling"}}  errors/
+    errors.ts       APIError class and helpers
+    middleware.ts   Hono error handler
+{{end}}{{if HasPiece "security"}}  middleware/
+    cors.ts         CORS middleware
+    ratelimit.ts    Rate limiter middleware
+    headers.ts      Security headers middleware
+{{end}}{{if HasPiece "cfgmgmt"}}  config/
+    config.ts       Typed configuration from env vars
+{{end}}
+```
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/health` | Health check |
+{{if HasPiece "auth"}}| `POST` | `/api/v1/auth/register` | Register a new user |
+| `POST` | `/api/v1/auth/login` | Login |
+| `POST` | `/api/v1/auth/refresh` | Refresh access token |
+| `POST` | `/api/v1/auth/logout` | Logout |
+{{end}}
+
+## License
+
+MIT

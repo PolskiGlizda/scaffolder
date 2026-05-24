@@ -1,0 +1,57 @@
+import { SignJWT, jwtVerify } from "jose";
+
+const ACCESS_SECRET = new TextEncoder().encode(process.env.JWT_SECRET!);
+const REFRESH_SECRET = new TextEncoder().encode(process.env.JWT_REFRESH_SECRET!);
+
+const ACCESS_TTL = "15m";
+const REFRESH_TTL = "7d";
+
+export interface TokenPayload {
+  sub: string;
+}
+
+/**
+ * Sign a short-lived access token (15 minutes).
+ */
+export async function signAccessToken(sub: string): Promise<string> {
+  return new SignJWT({ sub })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(ACCESS_TTL)
+    .sign(ACCESS_SECRET);
+}
+
+/**
+ * Sign a long-lived refresh token (7 days).
+ */
+export async function signRefreshToken(sub: string): Promise<string> {
+  return new SignJWT({ sub })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(REFRESH_TTL)
+    .sign(REFRESH_SECRET);
+}
+
+/**
+ * Verify an access token and return its payload.
+ * Throws if the token is invalid or expired.
+ */
+export async function verifyAccessToken(token: string): Promise<TokenPayload> {
+  const { payload } = await jwtVerify(token, ACCESS_SECRET);
+  if (typeof payload.sub !== "string") {
+    throw new Error("invalid token: missing sub claim");
+  }
+  return { sub: payload.sub };
+}
+
+/**
+ * Verify a refresh token and return its payload.
+ * Throws if the token is invalid or expired.
+ */
+export async function verifyRefreshToken(token: string): Promise<TokenPayload> {
+  const { payload } = await jwtVerify(token, REFRESH_SECRET);
+  if (typeof payload.sub !== "string") {
+    throw new Error("invalid token: missing sub claim");
+  }
+  return { sub: payload.sub };
+}

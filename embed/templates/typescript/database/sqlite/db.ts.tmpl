@@ -1,0 +1,27 @@
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import { Database } from "bun:sqlite";
+
+const dbPath = process.env.DATABASE_URL ?? "local.db";
+
+export const sqlite = new Database(dbPath, { create: true });
+
+// Enable WAL mode for better concurrent read performance
+sqlite.run("PRAGMA journal_mode = WAL");
+sqlite.run("PRAGMA foreign_keys = ON");
+sqlite.run("PRAGMA synchronous = NORMAL");
+
+export const db = drizzle(sqlite);
+
+/**
+ * Verify database connectivity. Throws on failure.
+ */
+export function checkDB(): void {
+  sqlite.query("SELECT 1").get();
+}
+
+/**
+ * Gracefully close the database connection.
+ */
+export function closeDB(): void {
+  sqlite.close();
+}

@@ -1,0 +1,28 @@
+import { Hono } from "hono";
+import { healthRouter } from "./health";
+{{if HasPiece "logging"}}import { requestLogger } from "./logger/middleware";
+{{end}}{{if HasPiece "errorhandling"}}import { errorHandler } from "./errors/middleware";
+{{end}}{{if HasPiece "security"}}import { cors } from "./middleware/cors";
+import { rateLimiter } from "./middleware/ratelimit";
+import { securityHeaders } from "./middleware/headers";
+{{end}}{{if HasPiece "auth"}}import { authRouter } from "./auth/handler";
+{{end}}
+const app = new Hono();
+
+// Global middleware
+{{if HasPiece "security"}}app.use("*", cors());
+app.use("*", securityHeaders());
+app.use("*", rateLimiter());
+{{end}}{{if HasPiece "logging"}}app.use("*", requestLogger());
+{{end}}{{if HasPiece "errorhandling"}}app.onError(errorHandler);
+{{end}}
+// Routes
+app.route("/api/v1", healthRouter);
+{{if HasPiece "auth"}}app.route("/api/v1/auth", authRouter);
+{{end}}
+// 404 handler
+app.notFound((c) => {
+  return c.json({ error: "NOT_FOUND", message: "route not found" }, 404);
+});
+
+export { app as router };

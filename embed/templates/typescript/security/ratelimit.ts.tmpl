@@ -1,0 +1,30 @@
+import type { MiddlewareHandler } from "hono";
+
+interface Window {
+  count: number;
+  resetAt: number;
+}
+
+const windows = new Map<string, Window>();
+
+export function rateLimiter(limit = 100, windowMs = 60_000): MiddlewareHandler {
+  return async (c, next) => {
+    const ip =
+      c.req.header("x-forwarded-for")?.split(",")[0].trim() ??
+      c.req.header("x-real-ip") ??
+      "unknown";
+    const now = Date.now();
+    const win = windows.get(ip);
+
+    if (!win || win.resetAt < now) {
+      windows.set(ip, { count: 1, resetAt: now + windowMs });
+    } else if (win.count >= limit) {
+      c.header("Retry-After", String(Math.ceil((win.resetAt - now) / 1000)));
+      return c.json({ error: "TOO_MANY_REQUESTS", message: "rate limit exceeded" }, 429);
+    } else {
+      win.count++;
+    }
+
+    await next();
+  };
+}

@@ -1,0 +1,32 @@
+import { Hono } from "hono";
+{{if HasPiece "database"}}import { checkDB } from "./db/db";
+{{end}}
+export const healthRouter = new Hono();
+
+healthRouter.get("/health", async (c) => {
+  {{if HasPiece "database"}}let dbStatus = "ok";
+  try {
+    await checkDB();
+  } catch (err) {
+    dbStatus = "error";
+    return c.json(
+      {
+        status: "degraded",
+        timestamp: new Date().toISOString(),
+        checks: { database: dbStatus },
+      },
+      503,
+    );
+  }
+
+  return c.json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    checks: { database: dbStatus },
+  });
+  {{else}}return c.json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+  });
+  {{end}}
+});

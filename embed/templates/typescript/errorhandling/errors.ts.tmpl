@@ -1,0 +1,16 @@
+export class APIError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "APIError";
+  }
+}
+
+export const notFound    = (msg = "not found")      => new APIError(404, "NOT_FOUND",    msg);
+export const badRequest  = (msg: string)             => new APIError(400, "BAD_REQUEST",  msg);
+export const unauthorized = (msg = "unauthorized")   => new APIError(401, "UNAUTHORIZED", msg);
+export const forbidden   = (msg = "forbidden")       => new APIError(403, "FORBIDDEN",    msg);
+export const conflict    = (msg: string)             => new APIError(409, "CONFLICT",     msg);

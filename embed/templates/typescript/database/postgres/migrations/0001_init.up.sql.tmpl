@@ -1,0 +1,12 @@
+-- Initial schema for {{.ProjectName}}
+-- Created by Ultimate-WebDev-Scaffolder
+
+CREATE TABLE IF NOT EXISTS users (
+  id          SERIAL PRIMARY KEY,
+  email       TEXT        NOT NULL UNIQUE,
+  password    TEXT        NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS users_email_idx ON users (email);

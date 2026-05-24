@@ -1,0 +1,14 @@
+import type { ErrorHandler } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { APIError } from "./errors";
+
+export const errorHandler: ErrorHandler = (err, c) => {
+  if (err instanceof APIError) {
+    return c.json({ error: err.code, message: err.message }, err.status as Parameters<typeof c.json>[1]);
+  }
+  if (err instanceof HTTPException) {
+    return c.json({ error: "HTTP_ERROR", message: err.message }, err.status);
+  }
+  console.error("[unhandled]", err);
+  return c.json({ error: "INTERNAL_ERROR", message: "internal server error" }, 500);
+};

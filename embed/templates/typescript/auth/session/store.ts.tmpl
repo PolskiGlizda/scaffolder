@@ -1,0 +1,63 @@
+import { generateSessionToken } from "./token";
+
+export interface Session {
+  userId: string;
+  expiresAt: number;
+}
+
+// In-memory session store. For production use Redis or a database-backed store.
+const sessions = new Map<string, Session>();
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+/**
+ * Create a new session for the given user and return the session token.
+ */
+export function createSession(userId: string): string {
+  const token = generateSessionToken();
+  sessions.set(token, {
+    userId,
+    expiresAt: Date.now() + SESSION_TTL_MS,
+  });
+  return token;
+}
+
+/**
+ * Look up an active session by token. Returns null if not found or expired.
+ */
+export function getSession(token: string): Session | null {
+  const session = sessions.get(token);
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+  return session;
+}
+
+/**
+ * Delete a session by token (logout).
+ */
+export function deleteSession(token: string): void {
+  sessions.delete(token);
+}
+
+/**
+ * Extend the TTL of an active session (sliding expiry).
+ */
+export function refreshSession(token: string): boolean {
+  const session = sessions.get(token);
+  if (!session || session.expiresAt < Date.now()) return false;
+  session.expiresAt = Date.now() + SESSION_TTL_MS;
+  return true;
+}
+
+// Periodic cleanup of expired sessions every 5 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, session] of sessions.entries()) {
+    if (session.expiresAt < now) {
+      sessions.delete(token);
+    }
+  }
+}, 5 * 60 * 1000);

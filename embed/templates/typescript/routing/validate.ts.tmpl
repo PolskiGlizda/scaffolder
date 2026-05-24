@@ -1,0 +1,76 @@
+export class ValidationError extends Error {
+  public readonly fields: Record<string, string>;
+
+  constructor(fields: Record<string, string>) {
+    super("Validation failed");
+    this.name = "ValidationError";
+    this.fields = fields;
+  }
+}
+
+/**
+ * Assert that a value is a non-empty string. Returns the trimmed string.
+ */
+export function requireNonEmpty(value: unknown, field: string): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ValidationError({ [field]: `${field} must not be empty` });
+  }
+  return value.trim();
+}
+
+/**
+ * Assert that a value is a valid email address. Returns the lowercased email.
+ */
+export function requireEmail(value: unknown, field: string): string {
+  const str = requireNonEmpty(value, field);
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRe.test(str)) {
+    throw new ValidationError({ [field]: `${field} must be a valid email address` });
+  }
+  return str.toLowerCase();
+}
+
+/**
+ * Assert that a value is a string of at least `min` characters. Returns the trimmed string.
+ */
+export function requireMinLen(value: unknown, field: string, min: number): string {
+  const str = requireNonEmpty(value, field);
+  if (str.length < min) {
+    throw new ValidationError({ [field]: `${field} must be at least ${min} characters` });
+  }
+  return str;
+}
+
+/**
+ * Assert that a value is a string no longer than `max` characters. Returns the trimmed string.
+ */
+export function requireMaxLen(value: unknown, field: string, max: number): string {
+  const str = requireNonEmpty(value, field);
+  if (str.length > max) {
+    throw new ValidationError({ [field]: `${field} must be at most ${max} characters` });
+  }
+  return str;
+}
+
+/**
+ * Validate multiple fields at once and collect all errors before throwing.
+ * Usage:
+ *   const errors = collectErrors(() => {
+ *     name = requireNonEmpty(body.name, "name");
+ *     email = requireEmail(body.email, "email");
+ *   });
+ *   if (errors) throw errors;
+ */
+export function collectErrors(fn: () => void): ValidationError | null {
+  const fields: Record<string, string> = {};
+  try {
+    fn();
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      Object.assign(fields, err.fields);
+    } else {
+      throw err;
+    }
+  }
+  return Object.keys(fields).length > 0 ? new ValidationError(fields) : null;
+}

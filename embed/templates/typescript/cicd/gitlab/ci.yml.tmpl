@@ -1,0 +1,39 @@
+image: oven/bun:1
+
+stages:
+  - install
+  - lint
+  - test
+  - build
+
+cache:
+  paths:
+    - node_modules/
+
+install:
+  stage: install
+  script:
+    - bun install --frozen-lockfile
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+
+{{if HasPiece "linting"}}lint:
+  stage: lint
+  script:
+    - bun run lint
+{{end}}
+test:
+  stage: test
+  script:
+    - bun test
+
+build:
+  stage: build
+  script:
+    - bun build src/index.ts --outdir dist --target bun
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day

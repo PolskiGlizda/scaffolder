@@ -1,0 +1,22 @@
+import { db, closeDB } from "./db";
+
+async function seed(): Promise<void> {
+  console.log("Starting database seed for {{.ProjectName}}...");
+
+  try {
+    // Example: insert default data
+    // await db.insert(usersTable).values({ email: "admin@example.com" }).onConflictDoNothing();
+
+    console.log("Seed completed successfully.");
+  } catch (err) {
+    console.error("Seed failed:", err);
+    throw err;
+  } finally {
+    await closeDB();
+  }
+}
+
+seed().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

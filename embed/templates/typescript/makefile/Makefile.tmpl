@@ -1,0 +1,32 @@
+.PHONY: dev build start test{{if HasPiece "linting"}} lint{{end}}{{if HasPiece "docker"}} docker-up docker-down{{end}}{{if HasPiece "database"}} migrate{{end}}
+
+dev:
+	bun --hot src/index.ts
+
+build:
+	bun build src/index.ts --outdir dist --target bun
+
+start:
+	bun dist/index.js
+
+test:
+	bun test
+
+{{if HasPiece "linting"}}lint:
+	bun run lint
+
+lint-fix:
+	bun run lint:fix
+{{end}}
+{{if HasPiece "database"}}migrate:
+	bun run drizzle-kit migrate
+{{end}}
+{{if HasPiece "docker"}}docker-up:
+	docker compose up -d
+
+docker-down:
+	docker compose down
+
+docker-logs:
+	docker compose logs -f
+{{end}}

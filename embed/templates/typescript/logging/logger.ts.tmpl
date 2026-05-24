@@ -1,0 +1,20 @@
+type Level = "debug" | "info" | "warn" | "error";
+
+interface LogEntry {
+  level: Level;
+  msg: string;
+  time: string;
+  [key: string]: unknown;
+}
+
+function write(level: Level, msg: string, fields?: Record<string, unknown>): void {
+  const entry: LogEntry = { level, msg, time: new Date().toISOString(), ...fields };
+  console.log(JSON.stringify(entry));
+}
+
+export const logger = {
+  debug: (msg: string, fields?: Record<string, unknown>) => write("debug", msg, fields),
+  info:  (msg: string, fields?: Record<string, unknown>) => write("info",  msg, fields),
+  warn:  (msg: string, fields?: Record<string, unknown>) => write("warn",  msg, fields),
+  error: (msg: string, fields?: Record<string, unknown>) => write("error", msg, fields),
+};

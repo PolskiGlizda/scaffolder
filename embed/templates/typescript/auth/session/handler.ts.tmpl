@@ -1,0 +1,45 @@
+import { Hono } from "hono";
+import { setCookie, deleteCookie } from "hono/cookie";
+import { createSession, deleteSession } from "./store";
+
+export const authRouter = new Hono();
+
+// In-memory user store — replace with DB in production
+const users = new Map<string, string>();
+
+authRouter.post("/register", async (c) => {
+  const { email, password } = await c.req.json<{ email: string; password: string }>();
+  if (!email || !password) {
+    return c.json({ error: "BAD_REQUEST", message: "email and password required" }, 400);
+  }
+  if (users.has(email)) {
+    return c.json({ error: "CONFLICT", message: "email already registered" }, 409);
+  }
+  const hashed = await Bun.password.hash(password);
+  users.set(email, hashed);
+  return c.json({ message: "registered" }, 201);
+});
+
+authRouter.post("/login", async (c) => {
+  const { email, password } = await c.req.json<{ email: string; password: string }>();
+  const hashed = users.get(email);
+  if (!hashed || !(await Bun.password.verify(password, hashed))) {
+    return c.json({ error: "UNAUTHORIZED", message: "invalid credentials" }, 401);
+  }
+  const token = createSession(email);
+  setCookie(c, "session_token", token, {
+    httpOnly: true,
+    sameSite: "Lax",
+    maxAge: 86400,
+    path: "/",
+  });
+  return c.json({ message: "logged in" });
+});
+
+authRouter.post("/logout", async (c) => {
+  const { getCookie } = await import("hono/cookie");
+  const token = getCookie(c, "session_token");
+  if (token) deleteSession(token);
+  deleteCookie(c, "session_token");
+  return c.json({ message: "logged out" });
+});

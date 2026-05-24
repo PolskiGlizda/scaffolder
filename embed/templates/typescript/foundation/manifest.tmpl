@@ -1,0 +1,29 @@
+{
+  "name": "{{.ProjectName}}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "bun --hot src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun",
+    "start": "bun dist/index.js",
+    "test": "bun test"{{if HasPiece "linting"}},
+    "lint": "eslint src --ext .ts",
+    "lint:fix": "eslint src --ext .ts --fix"{{end}}
+  },
+  "dependencies": {
+    "hono": "^4.2.7"{{if HasPiece "database"}},
+    "drizzle-orm": "^0.30.9"{{if eq .DBDriver "postgres"}},
+    "pg": "^8.11.3"{{end}}{{if eq .DBDriver "mariadb"}},
+    "mysql2": "^3.9.1"{{end}}{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}},
+    "jose": "^5.2.4"{{end}}{{end}}
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.4.5"{{if HasPiece "database"}},
+    "drizzle-kit": "^0.21.1"{{if eq .DBDriver "postgres"}},
+    "@types/pg": "^8.11.5"{{end}}{{end}}{{if HasPiece "linting"}},
+    "eslint": "^9.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0"{{end}}
+  }
+}

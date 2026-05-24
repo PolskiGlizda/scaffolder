@@ -1,0 +1,15 @@
+{{if HasPiece "database"}}import { db } from "../db/db";
+
+export async function setupTestDB(): Promise<void> {
+  // Run migrations / seed test fixtures here
+  console.log("Test DB setup");
+}
+
+export async function teardownTestDB(): Promise<void> {
+  // Clean up test data here
+  console.log("Test DB teardown");
+}
+{{else}}// No database piece selected — nothing to set up
+export async function setupTestDB(): Promise<void> {}
+export async function teardownTestDB(): Promise<void> {}
+{{end}}

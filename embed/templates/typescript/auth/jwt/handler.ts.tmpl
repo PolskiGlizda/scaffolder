@@ -1,0 +1,130 @@
+import { Hono } from "hono";
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from "./token";
+import { requireAuth } from "./middleware";
+import { requireEmail, requireMinLen, ValidationError } from "../validate";
+{{if HasPiece "database"}}import { db } from "../db/db";
+{{end}}
+
+export const authRouter = new Hono();
+
+// In-memory user store (replace with DB queries when database piece is enabled)
+{{if not (HasPiece "database")}}interface UserRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+}
+const users = new Map<string, UserRecord>(); // keyed by id
+const usersByEmail = new Map<string, string>(); // email -> id
+{{end}}
+
+authRouter.post("/register", async (c) => {
+  let email: string;
+  let password: string;
+
+  try {
+    const body = await c.req.json();
+    email = requireEmail(body.email, "email");
+    password = requireMinLen(body.password, "password", 8);
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      return c.json({ error: "VALIDATION_ERROR", fields: err.fields }, 422);
+    }
+    return c.json({ error: "BAD_REQUEST", message: "invalid request body" }, 400);
+  }
+
+  {{if HasPiece "database"}}// TODO: check for existing user and insert via drizzle
+  // const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).get();
+  // if (existing) return c.json({ error: "CONFLICT", message: "email already registered" }, 409);
+  // const passwordHash = await Bun.password.hash(password);
+  // await db.insert(usersTable).values({ email, password: passwordHash });
+  // const user = await db.select().from(usersTable).where(eq(usersTable.email, email)).get();
+  {{else}}if (usersByEmail.has(email)) {
+    return c.json({ error: "CONFLICT", message: "email already registered" }, 409);
+  }
+
+  const passwordHash = await Bun.password.hash(password);
+  const id = crypto.randomUUID();
+  users.set(id, { id, email, passwordHash });
+  usersByEmail.set(email, id);
+  const user = { id, email };
+  {{end}}
+
+  const accessToken = await signAccessToken(user.id.toString());
+  const refreshToken = await signRefreshToken(user.id.toString());
+
+  return c.json({ accessToken, refreshToken, user: { id: user.id, email } }, 201);
+});
+
+authRouter.post("/login", async (c) => {
+  let email: string;
+  let password: string;
+
+  try {
+    const body = await c.req.json();
+    email = requireEmail(body.email, "email");
+    password = requireMinLen(body.password, "password", 1);
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      return c.json({ error: "VALIDATION_ERROR", fields: err.fields }, 422);
+    }
+    return c.json({ error: "BAD_REQUEST", message: "invalid request body" }, 400);
+  }
+
+  {{if HasPiece "database"}}// TODO: fetch user from DB
+  // const row = await db.select().from(usersTable).where(eq(usersTable.email, email)).get();
+  // if (!row) return c.json({ error: "UNAUTHORIZED", message: "invalid credentials" }, 401);
+  // const valid = await Bun.password.verify(password, row.password);
+  // if (!valid) return c.json({ error: "UNAUTHORIZED", message: "invalid credentials" }, 401);
+  // const userId = row.id.toString();
+  const userId = "replace-with-db-id";
+  {{else}}const userId = usersByEmail.get(email);
+  if (!userId) {
+    return c.json({ error: "UNAUTHORIZED", message: "invalid credentials" }, 401);
+  }
+
+  const user = users.get(userId)!;
+  const valid = await Bun.password.verify(password, user.passwordHash);
+  if (!valid) {
+    return c.json({ error: "UNAUTHORIZED", message: "invalid credentials" }, 401);
+  }
+  {{end}}
+
+  const accessToken = await signAccessToken(userId);
+  const refreshToken = await signRefreshToken(userId);
+
+  return c.json({ accessToken, refreshToken });
+});
+
+authRouter.post("/refresh", async (c) => {
+  let refreshToken: string;
+
+  try {
+    const body = await c.req.json();
+    if (typeof body.refreshToken !== "string" || !body.refreshToken) {
+      return c.json({ error: "BAD_REQUEST", message: "refreshToken is required" }, 400);
+    }
+    refreshToken = body.refreshToken;
+  } catch {
+    return c.json({ error: "BAD_REQUEST", message: "invalid request body" }, 400);
+  }
+
+  try {
+    const payload = await verifyRefreshToken(refreshToken);
+    const accessToken = await signAccessToken(payload.sub);
+    const newRefreshToken = await signRefreshToken(payload.sub);
+    return c.json({ accessToken, refreshToken: newRefreshToken });
+  } catch {
+    return c.json({ error: "UNAUTHORIZED", message: "invalid or expired refresh token" }, 401);
+  }
+});
+
+authRouter.post("/logout", requireAuth, (c) => {
+  // With stateless JWTs, logout is handled client-side by discarding the tokens.
+  // For server-side revocation, maintain a blocklist (e.g. Redis set with TTL).
+  return c.json({ message: "logged out" });
+});
+
+authRouter.get("/me", requireAuth, async (c) => {
+  const userId = c.get("userId");
+  return c.json({ userId });
+});
