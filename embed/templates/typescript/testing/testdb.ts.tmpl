@@ -1,15 +1,36 @@
-{{if HasPiece "database"}}import { db } from "../db/db";
+{{if HasPiece "database"}}import { drizzle } from "drizzle-orm/{{if eq .DBDriver "postgres"}}node-postgres{{else if eq .DBDriver "mariadb"}}mysql2{{else}}bun-sqlite{{end}}";
+{{if eq .DBDriver "postgres"}}import { Pool } from "pg";
+{{else if eq .DBDriver "mariadb"}}import mysql from "mysql2/promise";
+{{else}}import { Database } from "bun:sqlite";
+{{end}}
+function getTestDatabaseUrl(): string {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) {
+    {{if eq .DBDriver "sqlite"}}return process.env.DATABASE_URL ?? ":memory:";
+    {{else}}throw new Error("TEST_DATABASE_URL is not set — skipping DB tests");
+    {{end}}
+  }
+  return url;
+}
+
+export async function createTestDB() {
+  const url = getTestDatabaseUrl();
+  {{if eq .DBDriver "postgres"}}const pool = new Pool({ connectionString: url });
+  return drizzle(pool);
+  {{else if eq .DBDriver "mariadb"}}const conn = await mysql.createConnection(url);
+  return drizzle(conn);
+  {{else}}const sqlite = new Database(url === ":memory:" ? ":memory:" : url);
+  return drizzle(sqlite);
+  {{end}}
+}
 
 export async function setupTestDB(): Promise<void> {
-  // Run migrations / seed test fixtures here
-  console.log("Test DB setup");
+  // Run test migrations here
 }
 
 export async function teardownTestDB(): Promise<void> {
   // Clean up test data here
-  console.log("Test DB teardown");
 }
-{{else}}// No database piece selected — nothing to set up
-export async function setupTestDB(): Promise<void> {}
+{{else}}export async function setupTestDB(): Promise<void> {}
 export async function teardownTestDB(): Promise<void> {}
 {{end}}

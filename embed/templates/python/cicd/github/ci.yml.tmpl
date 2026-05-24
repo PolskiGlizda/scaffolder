@@ -7,23 +7,46 @@ on:
     branches: [main, master]
 
 jobs:
-  ci:
-    name: lint → test
+  {{if HasPiece "linting"}}lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-
       - name: Install dependencies
         run: pip install -r requirements.txt
-
-      {{if HasPiece "linting"}}- name: Lint
+      - name: Lint
         run: ruff check .
-      {{end}}
-      {{if HasPiece "testing"}}- name: Test
+
+  {{end}}{{if HasPiece "testing"}}test:
+    name: Test
+    runs-on: ubuntu-latest
+    {{if HasPiece "linting"}}needs: [lint]
+    {{end}}steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Test
         run: pytest -v
-      {{end}}
+
+  {{end}}build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: [{{if HasPiece "testing"}}test{{else if HasPiece "linting"}}lint{{end}}]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Verify import
+        run: python -c "from app.main import app; print('OK')"

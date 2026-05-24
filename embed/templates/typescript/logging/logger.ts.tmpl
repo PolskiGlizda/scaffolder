@@ -1,4 +1,10 @@
+import { appendFileSync } from "fs";
+
 type Level = "debug" | "info" | "warn" | "error";
+
+const LEVELS: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
+const minLevel: Level = (process.env.LOG_LEVEL as Level) ?? "info";
+const logFile = process.env.LOG_FILE;
 
 interface LogEntry {
   level: Level;
@@ -8,8 +14,13 @@ interface LogEntry {
 }
 
 function write(level: Level, msg: string, fields?: Record<string, unknown>): void {
+  if (LEVELS[level] < LEVELS[minLevel]) return;
   const entry: LogEntry = { level, msg, time: new Date().toISOString(), ...fields };
-  console.log(JSON.stringify(entry));
+  const line = JSON.stringify(entry) + "\n";
+  process.stdout.write(line);
+  if (logFile) {
+    try { appendFileSync(logFile, line); } catch { /* best-effort */ }
+  }
 }
 
 export const logger = {

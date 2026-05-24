@@ -1,6 +1,11 @@
 repos:
   - repo: local
     hooks:
+      - id: prettier
+        name: Prettier
+        language: system
+        entry: bunx prettier --write --ignore-unknown
+        types_or: [ts, json, yaml, markdown]
       - id: eslint
         name: ESLint
         language: system

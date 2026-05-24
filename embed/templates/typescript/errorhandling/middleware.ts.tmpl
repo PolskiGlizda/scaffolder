@@ -4,11 +4,14 @@ import { APIError } from "./errors";
 
 export const errorHandler: ErrorHandler = (err, c) => {
   if (err instanceof APIError) {
-    return c.json({ error: err.code, message: err.message }, err.status as Parameters<typeof c.json>[1]);
+    return c.json(
+      { error: err.code, message: err.message, code: err.status },
+      err.status as Parameters<typeof c.json>[1],
+    );
   }
   if (err instanceof HTTPException) {
-    return c.json({ error: "HTTP_ERROR", message: err.message }, err.status);
+    return c.json({ error: "HTTP_ERROR", message: err.message, code: err.status }, err.status);
   }
   console.error("[unhandled]", err);
-  return c.json({ error: "INTERNAL_ERROR", message: "internal server error" }, 500);
+  return c.json({ error: "INTERNAL_ERROR", message: "internal server error", code: 500 }, 500);
 };

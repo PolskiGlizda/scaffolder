@@ -13,12 +13,20 @@ type Linting struct{}
 func (l *Linting) Name() string { return "linting" }
 
 func (l *Linting) Files(ctx piece.Context) []piece.FileSpec {
-	base := fmt.Sprintf("templates/%s/linting", ctx.Config.Language)
-	return []piece.FileSpec{
-		{TemplatePath: base + "/linter.tmpl", OutputPath: linterConfig(ctx.Config.Language)},
+	lang := ctx.Config.Language
+	base := fmt.Sprintf("templates/%s/linting", lang)
+	specs := []piece.FileSpec{
+		{TemplatePath: base + "/linter.tmpl", OutputPath: linterConfig(lang)},
 		{TemplatePath: base + "/vscode-settings.json.tmpl", OutputPath: ".vscode/settings.json"},
 		{TemplatePath: base + "/pre-commit-config.yaml.tmpl", OutputPath: ".pre-commit-config.yaml"},
 	}
+	if lang == "typescript" {
+		specs = append(specs, piece.FileSpec{
+			TemplatePath: base + "/prettier.tmpl",
+			OutputPath:   ".prettierrc",
+		})
+	}
+	return specs
 }
 
 func (l *Linting) Generate(ctx piece.Context) error {

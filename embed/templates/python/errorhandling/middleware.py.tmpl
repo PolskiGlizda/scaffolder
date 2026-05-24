@@ -8,12 +8,12 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def api_error_handler(request: Request, exc: APIError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error": exc.code, "message": exc.message},
+            content={"error": exc.code, "message": exc.message, "code": exc.status_code},
         )
 
     @app.exception_handler(Exception)
     async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(
             status_code=500,
-            content={"error": "INTERNAL_ERROR", "message": "internal server error"},
+            content={"error": "INTERNAL_ERROR", "message": "internal server error", "code": 500},
         )

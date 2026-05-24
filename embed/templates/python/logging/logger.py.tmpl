@@ -1,14 +1,21 @@
 import logging
+import os
 import sys
 import structlog
 
 
-def setup_logging(level: str = "INFO") -> None:
-    logging.basicConfig(
-        format="%(message)s",
-        stream=sys.stdout,
-        level=getattr(logging, level.upper(), logging.INFO),
-    )
+def setup_logging(level: str | None = None) -> None:
+    log_level_name = level or os.environ.get("LOG_LEVEL", "INFO")
+    log_level = getattr(logging, log_level_name.upper(), logging.INFO)
+
+    handlers: list[logging.Handler] = [logging.StreamHandler(sys.stdout)]
+
+    log_file = os.environ.get("LOG_FILE")
+    if log_file:
+        handlers.append(logging.FileHandler(log_file, encoding="utf-8"))
+
+    logging.basicConfig(format="%(message)s", handlers=handlers, level=log_level)
+
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
