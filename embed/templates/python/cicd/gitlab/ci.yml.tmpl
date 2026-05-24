@@ -1,0 +1,20 @@
+image: python:3.12-slim
+
+stages:
+  - install
+  - lint
+  - test
+
+before_script:
+  - pip install --no-cache-dir -r requirements.txt
+
+{{if HasPiece "linting"}}lint:
+  stage: lint
+  script:
+    - ruff check .
+{{end}}
+{{if HasPiece "testing"}}test:
+  stage: test
+  script:
+    - pytest -v
+{{end}}

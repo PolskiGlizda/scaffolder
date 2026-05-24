@@ -1,0 +1,47 @@
+from fastapi import APIRouter, HTTPException, status
+from passlib.context import CryptContext
+from jose import JWTError
+from app.auth.token import create_access_token, create_refresh_token, decode_refresh_token
+from app.schemas import RegisterRequest, LoginRequest, TokenResponse
+
+router = APIRouter()
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# In-memory user store for demo — replace with DB integration in production
+_users: dict[str, str] = {}
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+async def register(req: RegisterRequest):
+    if req.email in _users:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    _users[req.email] = pwd_context.hash(req.password)
+    return {"message": "registered"}
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(req: LoginRequest):
+    hashed = _users.get(req.email)
+    if not hashed or not pwd_context.verify(req.password, hashed):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    return TokenResponse(
+        access_token=create_access_token(req.email),
+        refresh_token=create_refresh_token(req.email),
+    )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(body: dict):
+    try:
+        sub = decode_refresh_token(body["refresh_token"])
+    except (JWTError, KeyError):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+    return TokenResponse(
+        access_token=create_access_token(sub),
+        refresh_token=create_refresh_token(sub),
+    )
+
+
+@router.post("/logout")
+async def logout():
+    return {"message": "logged out"}

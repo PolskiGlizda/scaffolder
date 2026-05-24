@@ -1,0 +1,9 @@
+from fastapi import APIRouter
+from app.api.health import router as health_router
+{{if HasPiece "auth"}}from app.auth.handler import router as auth_router
+{{end}}
+
+api_router = APIRouter()
+api_router.include_router(health_router, tags=["health"])
+{{if HasPiece "auth"}}api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
+{{end}}

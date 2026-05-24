@@ -1,0 +1,26 @@
+class APIError(Exception):
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        super().__init__(message)
+
+
+def not_found(msg: str = "not found") -> APIError:
+    return APIError(404, "NOT_FOUND", msg)
+
+
+def bad_request(msg: str) -> APIError:
+    return APIError(400, "BAD_REQUEST", msg)
+
+
+def unauthorized(msg: str = "unauthorized") -> APIError:
+    return APIError(401, "UNAUTHORIZED", msg)
+
+
+def forbidden(msg: str = "forbidden") -> APIError:
+    return APIError(403, "FORBIDDEN", msg)
+
+
+def conflict(msg: str) -> APIError:
+    return APIError(409, "CONFLICT", msg)

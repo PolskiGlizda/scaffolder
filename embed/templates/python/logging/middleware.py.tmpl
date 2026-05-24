@@ -1,0 +1,26 @@
+import time
+from fastapi import FastAPI
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from app.logger.logger import logger, setup_logging as _init_logging
+
+
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        start = time.monotonic()
+        response = await call_next(request)
+        duration_ms = round((time.monotonic() - start) * 1000, 2)
+        logger.info(
+            "request",
+            method=request.method,
+            path=request.url.path,
+            status=response.status_code,
+            duration_ms=duration_ms,
+        )
+        return response
+
+
+def setup_logging(app: FastAPI | None = None) -> None:
+    _init_logging()
+    if app is not None:
+        app.add_middleware(RequestLoggingMiddleware)

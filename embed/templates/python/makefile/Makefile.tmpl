@@ -1,0 +1,38 @@
+.PHONY: install dev{{if HasPiece "testing"}} test{{end}}{{if HasPiece "linting"}} lint format{{end}}{{if HasPiece "docker"}} docker-up docker-down{{end}}{{if HasPiece "database"}} migrate{{end}}
+
+install:
+	pip install -r requirements.txt
+
+dev:
+	uvicorn app.main:app --reload --port $${PORT:-8080}
+
+{{if HasPiece "testing"}}test:
+	pytest -v
+
+test-cov:
+	pytest -v --cov=app --cov-report=term-missing
+{{end}}
+{{if HasPiece "linting"}}lint:
+	ruff check .
+
+format:
+	ruff format .
+
+lint-fix:
+	ruff check --fix .
+{{end}}
+{{if HasPiece "database"}}migrate:
+	alembic upgrade head
+
+migrate-down:
+	alembic downgrade -1
+{{end}}
+{{if HasPiece "docker"}}docker-up:
+	docker compose up -d
+
+docker-down:
+	docker compose down
+
+docker-logs:
+	docker compose logs -f
+{{end}}

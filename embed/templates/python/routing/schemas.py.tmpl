@@ -1,0 +1,28 @@
+from pydantic import BaseModel, EmailStr
+from datetime import datetime
+
+
+class HealthResponse(BaseModel):
+    status: str
+    timestamp: str
+
+
+{{if HasPiece "auth"}}class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    {{if eq .AuthStrategy "jwt"}}refresh_token: str = ""
+    {{end}}
+
+class MessageResponse(BaseModel):
+    message: str
+{{end}}

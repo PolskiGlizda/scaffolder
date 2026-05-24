@@ -1,0 +1,17 @@
+from fastapi import FastAPI
+{{if HasPiece "logging"}}from app.logger.middleware import setup_logging
+{{end}}{{if HasPiece "errorhandling"}}from app.errors.middleware import register_exception_handlers
+{{end}}{{if HasPiece "security"}}from app.middleware.cors import setup_cors
+from app.middleware.headers import SecurityHeadersMiddleware
+from app.middleware.ratelimit import setup_rate_limit
+{{end}}from app.api.router import api_router
+
+app = FastAPI(title="{{.ProjectName}}", version="0.1.0")
+
+{{if HasPiece "security"}}setup_cors(app)
+app.add_middleware(SecurityHeadersMiddleware)
+setup_rate_limit(app)
+{{end}}{{if HasPiece "logging"}}setup_logging(app)
+{{end}}{{if HasPiece "errorhandling"}}register_exception_handlers(app)
+{{end}}
+app.include_router(api_router, prefix="/api/v1")

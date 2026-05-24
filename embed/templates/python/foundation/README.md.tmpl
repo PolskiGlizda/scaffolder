@@ -1,0 +1,109 @@
+# {{.ProjectName}}
+
+A FastAPI application scaffolded with production-ready defaults.
+
+## Requirements
+
+- Python 3.12+
+- [uv](https://github.com/astral-sh/uv) (recommended) or pip
+
+## Setup
+
+```bash
+# Create and activate virtual environment
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your values
+
+# Start the development server
+uvicorn app.main:app --reload
+```
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `make install` | Install dependencies |
+| `make dev` | Start dev server with hot reload |
+{{if HasPiece "testing"}}| `make test` | Run tests with pytest |
+{{end}}{{if HasPiece "linting"}}| `make lint` | Run ruff linter |
+| `make format` | Format code with ruff |
+{{end}}{{if HasPiece "docker"}}| `make docker-up` | Start services with Docker Compose |
+| `make docker-down` | Stop Docker Compose services |
+{{end}}{{if HasPiece "database"}}| `make migrate` | Run Alembic database migrations |
+{{end}}
+## Project Structure
+
+```
+{{.ProjectName}}/
+├── app/
+│   ├── main.py            # FastAPI application factory
+│   ├── schemas.py         # Shared Pydantic schemas
+│   ├── api/
+│   │   ├── router.py      # Top-level API router
+│   │   └── health.py      # Health check endpoint
+{{if HasPiece "auth"}}│   ├── auth/
+│   │   ├── handler.py     # Auth routes (/register, /login, /logout)
+│   │   ├── middleware.py  # Auth dependency (require_auth)
+│   │   └── token.py       # Token utilities
+{{end}}{{if HasPiece "database"}}│   ├── db/
+│   │   ├── db.py          # SQLAlchemy engine & session
+│   │   └── seed.py        # Database seeding script
+{{end}}{{if HasPiece "cfgmgmt"}}│   ├── config/
+│   │   └── config.py      # Pydantic settings
+{{end}}{{if HasPiece "errorhandling"}}│   ├── errors/
+│   │   ├── errors.py      # Custom exception classes
+│   │   └── middleware.py  # Exception handlers
+{{end}}{{if HasPiece "logging"}}│   ├── logger/
+│   │   ├── logger.py      # structlog setup
+│   │   └── middleware.py  # Request logging middleware
+{{end}}{{if HasPiece "security"}}│   └── middleware/
+│       ├── cors.py        # CORS middleware
+│       ├── headers.py     # Security headers middleware
+│       └── ratelimit.py   # Rate limiting (slowapi)
+{{end}}{{if HasPiece "testing"}}├── tests/
+│   ├── conftest.py        # Pytest fixtures
+│   ├── test_health.py     # Health endpoint tests
+│   └── test_integration.py
+{{end}}├── requirements.txt
+├── .env.example
+└── Makefile
+```
+
+## API
+
+### Health
+
+```
+GET /api/v1/health
+```
+
+Response:
+```json
+{"status": "ok", "timestamp": "2024-01-01T00:00:00+00:00"}
+```
+{{if HasPiece "auth"}}
+### Auth
+
+```
+POST /api/v1/auth/register   — register a new user
+POST /api/v1/auth/login      — obtain tokens / set session
+POST /api/v1/auth/logout     — invalidate session / clear cookie
+{{if eq .AuthStrategy "jwt"}}POST /api/v1/auth/refresh    — refresh access token{{end}}
+```
+{{end}}
+## Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `8080` | Server port |
+| `ENVIRONMENT` | `development` | Runtime environment |
+{{if HasPiece "database"}}| `DATABASE_URL` | — | SQLAlchemy async database URL |
+{{end}}{{if HasPiece "auth"}}{{if eq .AuthStrategy "jwt"}}| `JWT_SECRET` | — | Secret key for JWT signing |
+{{end}}{{end}}

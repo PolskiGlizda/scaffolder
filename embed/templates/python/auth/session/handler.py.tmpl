@@ -1,0 +1,42 @@
+from fastapi import APIRouter, HTTPException, Response, Cookie, status
+from passlib.context import CryptContext
+from app.auth.store import create_session, delete_session
+from app.schemas import RegisterRequest, LoginRequest, MessageResponse
+
+router = APIRouter()
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# In-memory user store for demo — replace with DB integration in production
+_users: dict[str, str] = {}
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED, response_model=MessageResponse)
+async def register(req: RegisterRequest):
+    if req.email in _users:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    _users[req.email] = pwd_context.hash(req.password)
+    return MessageResponse(message="registered")
+
+
+@router.post("/login", response_model=MessageResponse)
+async def login(req: LoginRequest, response: Response):
+    hashed = _users.get(req.email)
+    if not hashed or not pwd_context.verify(req.password, hashed):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    token = create_session(req.email)
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=86400,
+    )
+    return MessageResponse(message="logged in")
+
+
+@router.post("/logout", response_model=MessageResponse)
+async def logout(response: Response, session_token: str | None = Cookie(None)):
+    if session_token:
+        delete_session(session_token)
+    response.delete_cookie("session_token")
+    return MessageResponse(message="logged out")
