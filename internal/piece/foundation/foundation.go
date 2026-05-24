@@ -22,10 +22,16 @@ func (f *Foundation) Files(ctx piece.Context) []piece.FileSpec {
 		{TemplatePath: base + "/env.example.tmpl", OutputPath: ".env.example"},
 		{TemplatePath: base + "/manifest.tmpl", OutputPath: manifestName(lang)},
 	}
-	if lang == "go" {
+	switch lang {
+	case "go":
 		specs = append(specs, piece.FileSpec{
 			TemplatePath: base + "/air.toml.tmpl",
 			OutputPath:   ".air.toml",
+		})
+	case "typescript":
+		specs = append(specs, piece.FileSpec{
+			TemplatePath: base + "/tsconfig.json.tmpl",
+			OutputPath:   "tsconfig.json",
 		})
 	}
 	return specs

@@ -13,10 +13,24 @@ type ErrorHandling struct{}
 func (e *ErrorHandling) Name() string { return "errorhandling" }
 
 func (e *ErrorHandling) Files(ctx piece.Context) []piece.FileSpec {
-	base := fmt.Sprintf("templates/%s/errorhandling", ctx.Config.Language)
-	return []piece.FileSpec{
-		{TemplatePath: base + "/errors.go.tmpl", OutputPath: "internal/errors/errors.go"},
-		{TemplatePath: base + "/middleware.go.tmpl", OutputPath: "internal/errors/middleware.go"},
+	lang := ctx.Config.Language
+	base := fmt.Sprintf("templates/%s/errorhandling", lang)
+	switch lang {
+	case "typescript":
+		return []piece.FileSpec{
+			{TemplatePath: base + "/errors.ts.tmpl", OutputPath: "src/errors/errors.ts"},
+			{TemplatePath: base + "/middleware.ts.tmpl", OutputPath: "src/errors/middleware.ts"},
+		}
+	case "python":
+		return []piece.FileSpec{
+			{TemplatePath: base + "/errors.py.tmpl", OutputPath: "app/errors/errors.py"},
+			{TemplatePath: base + "/middleware.py.tmpl", OutputPath: "app/errors/middleware.py"},
+		}
+	default:
+		return []piece.FileSpec{
+			{TemplatePath: base + "/errors.go.tmpl", OutputPath: "internal/errors/errors.go"},
+			{TemplatePath: base + "/middleware.go.tmpl", OutputPath: "internal/errors/middleware.go"},
+		}
 	}
 }
 

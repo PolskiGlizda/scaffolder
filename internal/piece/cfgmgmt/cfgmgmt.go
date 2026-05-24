@@ -13,10 +13,24 @@ type CfgMgmt struct{}
 func (c *CfgMgmt) Name() string { return "cfgmgmt" }
 
 func (c *CfgMgmt) Files(ctx piece.Context) []piece.FileSpec {
-	base := fmt.Sprintf("templates/%s/cfgmgmt", ctx.Config.Language)
-	return []piece.FileSpec{
-		{TemplatePath: base + "/config.go.tmpl", OutputPath: "internal/config/config.go"},
-		{TemplatePath: base + "/env.dev.example.tmpl", OutputPath: ".env.dev.example"},
+	lang := ctx.Config.Language
+	base := fmt.Sprintf("templates/%s/cfgmgmt", lang)
+	switch lang {
+	case "typescript":
+		return []piece.FileSpec{
+			{TemplatePath: base + "/config.ts.tmpl", OutputPath: "src/config/config.ts"},
+			{TemplatePath: base + "/env.dev.example.tmpl", OutputPath: ".env.dev.example"},
+		}
+	case "python":
+		return []piece.FileSpec{
+			{TemplatePath: base + "/config.py.tmpl", OutputPath: "app/config/config.py"},
+			{TemplatePath: base + "/env.dev.example.tmpl", OutputPath: ".env.dev.example"},
+		}
+	default:
+		return []piece.FileSpec{
+			{TemplatePath: base + "/config.go.tmpl", OutputPath: "internal/config/config.go"},
+			{TemplatePath: base + "/env.dev.example.tmpl", OutputPath: ".env.dev.example"},
+		}
 	}
 }
 
