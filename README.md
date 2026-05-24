@@ -29,6 +29,8 @@ Guided prompts walk you through project name, language, pieces, and options.
 
 ```bash
 scaffold --name my-api --language go --module github.com/acme/my-api
+scaffold --name my-app --language typescript
+scaffold --name my-svc --language python
 ```
 
 | Flag | Short | Description |
@@ -70,7 +72,7 @@ auth:
 ci:
   provider: github       # github | gitlab
 routing:
-  lib: chi               # chi | nethttp
+  lib: chi               # chi | nethttp  (Go only)
 ```
 
 Alternatively, nest options under `options:`:
@@ -92,21 +94,29 @@ scaffold --config myproject.yaml --dry-run
 
 Prints every file that would be generated without writing anything.
 
+## Languages
+
+| Language | Runtime | Router | ORM / DB |
+|---|---|---|---|
+| `go` | Go 1.22+ | net/http or chi | golang-migrate (raw SQL) |
+| `typescript` | Bun | Hono | Drizzle ORM |
+| `python` | Python 3.12 + uvicorn | FastAPI | SQLAlchemy async + Alembic |
+
 ## Pieces
 
 | Name | What it generates |
 |---|---|
-| `foundation` | `.gitignore`, `README.md`, `.editorconfig`, `.env.example`, dependency manifest, `.air.toml` |
+| `foundation` | `.gitignore`, `README.md`, `.editorconfig`, `.env.example`, dependency manifest |
 | `routing` | Server entrypoint, router, `GET /api/v1/health`, request validation helpers |
-| `database` | Connection pool, migration setup (golang-migrate), seed scaffold, example migration |
-| `auth` | JWT (access + refresh tokens) or session-based auth with register/login/logout/refresh endpoints |
-| `logging` | Structured JSON logging (slog), request logging middleware |
-| `errorhandling` | Centralized error handler, panic recovery middleware, JSON error format |
+| `database` | Connection pool, migration setup, seed scaffold, example migration |
+| `auth` | JWT (access + refresh tokens) or session-based auth with register/login/logout endpoints |
+| `logging` | Structured JSON logging, request logging middleware |
+| `errorhandling` | Centralized error handler, panic/exception recovery middleware, JSON error format |
 | `cfgmgmt` | Env-loaded config struct, startup validation, dev config example |
 | `testing` | Unit test for health handler, integration test, test DB helper |
 | `docker` | Multi-stage `Dockerfile`, `.dockerignore`, `docker-compose.yml` |
 | `cicd` | GitHub Actions or GitLab CI pipeline (lint → test → build) |
-| `linting` | `golangci-lint` config, `.vscode/settings.json`, pre-commit hooks |
+| `linting` | Linter config, `.vscode/settings.json`, pre-commit hooks |
 | `security` | CORS, rate limiting, security headers middleware |
 | `makefile` | `dev`, `build`, `test`, `migrate`, `lint`, `docker-up`, `docker-down` targets |
 
@@ -114,11 +124,29 @@ Prints every file that would be generated without writing anything.
 
 ## After generation
 
+### Go
 ```bash
 cd my-api
-go mod tidy              # download dependencies
+go mod tidy
 cp .env.example .env     # fill in your values
 make dev                 # start with hot reload (installs air on first run)
+```
+
+### TypeScript / Bun
+```bash
+cd my-app
+bun install
+cp .env.example .env     # fill in your values
+bun dev
+```
+
+### Python / FastAPI
+```bash
+cd my-svc
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env     # fill in your values
+make dev                 # uvicorn with --reload
 ```
 
 ## Custom templates
@@ -137,11 +165,10 @@ scaffold --template https://example.com/my-templates.zip --name my-api --languag
 
 ## Adding a new language
 
-1. Create `embed/templates/<lang>/` mirroring the `go/` structure
+1. Create `embed/templates/<lang>/` mirroring an existing language's structure
 2. Add templates for each piece the language supports
-3. Rebuild — the new language is available immediately
-
-No code changes required; the piece system dispatches by language automatically.
+3. Update output paths in `internal/piece/<name>/<name>.go` for the new language
+4. Rebuild — the new language is available immediately
 
 ## Development
 

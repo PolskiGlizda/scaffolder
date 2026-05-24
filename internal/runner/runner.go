@@ -61,7 +61,7 @@ func checkLanguageSupported(lang string, fsys fs.FS) error {
 	_, err := fs.Stat(fsys, fmt.Sprintf("templates/%s/foundation", lang))
 	if err != nil {
 		return fmt.Errorf("language %q is not yet supported: no templates found\n"+
-			"Supported languages: go\n"+
+			"Supported languages: go, typescript, python\n"+
 			"Add templates under embed/templates/%s/ to enable it", lang, lang)
 	}
 	return nil

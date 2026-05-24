@@ -78,14 +78,27 @@ func PrintNextSteps(cfg config.Config) {
 		outDir = cfg.ProjectName
 	}
 
-	var steps []string
-	steps = append(steps, fmt.Sprintf("cd %s", outDir))
-	if cfg.Language == "go" {
-		steps = append(steps, "go mod tidy")
-	}
-	steps = append(steps, "cp .env.example .env   # fill in your values")
-	if cfg.Language == "go" {
-		steps = append(steps, "make dev")
+	steps := []string{fmt.Sprintf("cd %s", outDir)}
+	switch cfg.Language {
+	case "typescript":
+		steps = append(steps,
+			"bun install",
+			"cp .env.example .env   # fill in your values",
+			"bun dev",
+		)
+	case "python":
+		steps = append(steps,
+			"python -m venv .venv && source .venv/bin/activate",
+			"pip install -r requirements.txt",
+			"cp .env.example .env   # fill in your values",
+			"make dev",
+		)
+	default: // go
+		steps = append(steps,
+			"go mod tidy",
+			"cp .env.example .env   # fill in your values",
+			"make dev",
+		)
 	}
 
 	fmt.Println()
